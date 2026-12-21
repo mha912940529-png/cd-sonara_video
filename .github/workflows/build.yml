@@ -1,0 +1,40 @@
+name: Build SONARA APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android scaffold without overwriting our files
+        run: |
+          flutter create --org com.sonara --project-name video --platforms=android /tmp/scaffold
+          mkdir -p android
+          cp -rn /tmp/scaffold/android/. android/
+          rm -f android/app/build.gradle.kts
+
+      - run: flutter pub get
+      - run: dart format .
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonara-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
